@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JamRoom 🎧 – Közös zenehallgatás</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui;background:#0f1115;color:#e6eef1;}
+header{background:#121318;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.4);}
+.brand{font-weight:800;color:#1db954;font-size:20px}
+main{max-width:900px;margin:30px auto;padding:0 20px;display:grid;grid-template-columns:280px 1fr;gap:20px;}
+.card{background:#1a1c22;padding:16px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,.5);}
+input,button{font-family:inherit;border:none;outline:none;}
+input{padding:8px;border-radius:8px;background:#111318;color:#fff;width:100%;}
+button{padding:8px 12px;border-radius:8px;cursor:pointer;font-weight:600;}
+.btn{background:#1db954;color:#000;}
+.outline{background:transparent;border:1px solid #333;color:#ccc;}
+h2{margin-top:0}
+.track{padding:8px;background:#111318;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;}
+.chatbox{height:220px;overflow:auto;background:#111318;border-radius:8px;padding:8px;margin-bottom:8px;}
+.msg{margin-bottom:4px;font-size:14px;}
+.small{color:#9aa0a6;font-size:13px;}
+iframe{width:100%;border:none;border-radius:8px;margin-top:6px;aspect-ratio:16/9;}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">JamRoom Demo</div>
+  <div class="small">GitHub Pages verzió 🎵</div>
+</header>
+
+<main>
+  <div class="card">
+    <h2>Lobby & Chat</h2>
+    <input id="name" placeholder="Neved">
+    <div class="chatbox" id="chat"></div>
+    <div style="display:flex;gap:6px;">
+      <input id="msg" placeholder="Üzenet...">
+      <button class="btn" id="send">Küld</button>
+    </div>
+    <hr style="border:none;border-top:1px solid #333;margin:14px 0;">
+    <h2>Lobby meghívó</h2>
+    <input id="room" placeholder="Lobby neve (pl. baráti_jam)">
+    <button class="outline" id="create">Lobby létrehozása</button>
+    <div id="link" class="small"></div>
+  </div>
+
+  <div class="card">
+    <h2>Lejátszó</h2>
+    <div id="now"><b>Nincs lejátszás</b></div>
+    <div id="embed"></div>
+    <hr style="border:none;border-top:1px solid #333;margin:14px 0;">
+    <h3>Új zene hozzáadása</h3>
+    <input id="url" placeholder="YouTube / Spotify / Apple Music link">
+    <button class="btn" id="addLink">Hozzáadás</button>
+    <h3>Lejátszási lista</h3>
+    <div id="queue"></div>
+  </div>
+</main>
+
+<script>
+const nameInput=document.getElementById('name');
+const chat=document.getElementById('chat');
+const msg=document.getElementById('msg');
+const send=document.getElementById('send');
+const room=document.getElementById('room');
+const create=document.getElementById('create');
+const link=document.getElementById('link');
+const queueDiv=document.getElementById('queue');
+const addLink=document.getElementById('addLink');
+const url=document.getElementById('url');
+const now=document.getElementById('now');
+const embed=document.getElementById('embed');
+
+let queue=[],current=null;
+
+function addMsg(t){const n=nameInput.value||'Anon';const d=document.createElement('div');d.className='msg';d.innerHTML='<b>'+n+':</b> '+t;chat.appendChild(d);chat.scrollTop=chat.scrollHeight;}
+send.onclick=()=>{if(msg.value.trim()==='')return;addMsg(msg.value);msg.value='';};
+
+create.onclick=()=>{const r=room.value||'jam';const u=location.origin+location.pathname+'?room='+encodeURIComponent(r);link.innerHTML='🔗 Meghívó link: <a href="'+u+'">'+u+'</a>';addMsg('🟢 Lobby "'+r+'" létrehozva! (vizuális mód)');};
+
+function renderQueue(){queueDiv.innerHTML='';queue.forEach((t,i)=>{const div=document.createElement('div');div.className='track';div.innerHTML='<span>'+t.title+'</span>';const b=document.createElement('button');b.textContent='Lejátszás';b.className='outline';b.onclick=()=>playTrack(i);div.appendChild(b);queueDiv.appendChild(div);});}
+
+function playTrack(i){current=queue[i];now.innerHTML='🎵 Most szól: <b>'+current.title+'</b>';if(current.type==='youtube'){embed.innerHTML='<iframe src="https://www.youtube.com/embed/'+current.id+'?autoplay=1"></iframe>';}
+else if(current.type==='spotify'){embed.innerHTML='<iframe src="https://open.spotify.com/embed/track/'+current.id+'" allow="encrypted-media"></iframe>';}
+else if(current.type==='apple'){embed.innerHTML='<iframe src="'+current.url+'" allow="autoplay *; encrypted-media *;"></iframe>';}
+else embed.innerHTML='';}
+
+addLink.onclick=()=>{const l=url.value.trim();if(!l)return;let t={title:l,url:l,type:'link'};if(l.includes('youtube.com')||l.includes('youtu.be')){const id=l.split('v=')[1]?.split('&')[0]||l.split('/').pop();t={id,title:'YouTube zene',type:'youtube'};}
+else if(l.includes('spotify.com/track/')){const id=l.split('/track/')[1]?.split('?')[0];t={id,title:'Spotify zene',type:'spotify'};}
+else if(l.includes('music.apple.com')){t={url:l,title:'Apple Music zene',type:'apple'};}
+queue.push(t);renderQueue();addMsg('🎵 Link hozzáadva: '+l);url.value='';};
+
+// Lobby meghívó paraméter kezelése
+const params=new URLSearchParams(location.search);
+if(params.get('room')){room.value=params.get('room');addMsg('🟢 Beléptél a "'+room.value+'" lobbyba (vizuális mód)');}
+</script>
+</body>
+</html>
